@@ -89,11 +89,17 @@ $endif$
   set columns(gutter: 0.9cm)
 
   set text(font: "EB Garamond", size: if columnas == 1 { 11.5pt } else { 10.5pt }, lang: "es", fill: tinta)
-  set par(justify: true, leading: 0.7em, spacing: 1.2em)
+  set par(
+    justify: true,
+    leading: 0.7em,
+    spacing: 1.2em,
+    justification-limits: (tracking: (min: -0.015em, max: 0.02em)),
+  )
 
   // Encabezados: granate y negrita; el segundo nivel en cursiva, como el h3 de la web.
   set heading(numbering: none)
-  show heading: set text(fill: granate, weight: 700)
+  show heading: set text(fill: granate, weight: 700, hyphenate: false)
+  show heading: set par(justify: false)
   show heading: set block(above: 1.8em, below: 0.9em)
   show heading.where(level: 1): set text(size: 1.45em)
   show heading.where(level: 2): set text(size: 1.2em, style: "italic")
@@ -103,10 +109,28 @@ $endif$
   show link: underline.with(stroke: 0.5pt, offset: 2.5pt)
 
   show raw: set text(font: "Fira Code", size: 0.8em)
-  show raw.where(block: false): box.with(
-    fill: superficie, stroke: 0.5pt + borde, radius: 2pt,
-    inset: (x: 2.5pt), outset: (y: 2.5pt),
-  )
+  show raw.where(block: false): it => {
+    let t = it.text
+    let cuerpo = if t.len() > 14 {
+      t
+        .replace(regex("([,/_(=:])"), m => m.text + sym.zws)
+        .replace(regex("\\.([A-Za-z0-9_])"), m => "." + sym.zws + m.captures.at(0))
+    } else {
+      t
+    }
+    highlight(
+      fill: superficie,
+      stroke: 0.5pt + borde,
+      radius: 2pt,
+      top-edge: "ascender",
+      bottom-edge: "descender",
+      extent: 0.5pt,
+      {
+        set text(hyphenate: false, tracking: 0pt)
+        sym.wj + sym.space.hair + sym.wj + cuerpo + sym.wj + sym.space.hair + sym.wj
+      },
+    )
+  }
   // Un `set` y no un bloque envolvente: así sustituye el fondo gris que Quarto
   // define para los bloques de código en lugar de quedar por fuera.
   show raw.where(block: true): set block(
